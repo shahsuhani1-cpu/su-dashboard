@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Su's Dashboard</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#7F77DD" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Su" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <!-- Supabase JS parses the OAuth session from the URL hash automatically; do not clear it first. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { visibility: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F5F3FF; min-height: 100vh; color: #1a1a2e; }
+    .topbar { background: #ffffff; border-bottom: 0.5px solid #CECBF6; padding: 0 2rem; height: 58px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-avatar { width: 32px; height: 32px; border-radius: 50%; background: #AFA9EC; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #3C3489; flex-shrink: 0; }
+    .topbar-title { font-size: 15px; font-weight: 600; color: #26215C; }
+    .topbar-subtitle { font-size: 11px; color: #7F77DD; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .tg-pill { display: flex; align-items: center; gap: 6px; background: #E1F5EE; border: 0.5px solid #9FE1CB; border-radius: 20px; padding: 5px 12px; font-size: 11px; color: #085041; font-weight: 500; }
+    .tg-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; }
+    .signout-btn { font-size: 12px; color: #7F77DD; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 0.5px solid #CECBF6; background: transparent; }
+    .signout-btn:hover { background: #F5F3FF; }
+    .main { padding: 1.5rem 2rem 2rem; max-width: 1200px; margin: 0 auto; }
+    .greeting-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .greeting-bar h2 { font-size: 20px; font-weight: 600; color: #26215C; }
+    .greeting-bar p { font-size: 12px; color: #7F77DD; margin-top: 2px; }
+    .birthday-tag { background: #EEEDFE; border: 0.5px solid #CECBF6; color: #534AB7; font-size: 12px; font-weight: 500; padding: 5px 14px; border-radius: 20px; }
+    .grid { display: grid; gap: 12px; }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .col-span-2 { grid-column: span 2; }
+    .section { margin-bottom: 12px; }
+    .tile { border-radius: 16px; padding: 1.25rem; border: 0.5px solid transparent; }
+    .tile-header { display: flex; align-items: center; gap: 7px; margin-bottom: 14px; }
+    .tile-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .tile-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .tile-number { font-size: 32px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .tile-sub { font-size: 11px; margin-bottom: 12px; }
+    .tile-badge { border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 500; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mini-card { border-radius: 10px; padding: 10px; }
+    .mini-card .mini-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .mini-card .mini-num { font-size: 20px; font-weight: 700; line-height: 1; margin-bottom: 3px; }
+    .mini-card .mini-hint { font-size: 10px; }
+    .progress-track { border-radius: 4px; height: 5px; margin: 8px 0; overflow: hidden; }
+    .progress-fill { height: 5px; border-radius: 4px; }
+    .weather-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .weather-slot { border-radius: 10px; padding: 10px; text-align: center; }
+    .weather-slot .w-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .weather-slot .w-temp { font-size: 20px; font-weight: 700; line-height: 1; margin-bottom: 3px; }
+    .weather-slot .w-desc { font-size: 10px; }
+    .news-headline { display: block; border-left: 2px solid transparent; padding-left: 8px; margin-bottom: 8px; text-decoration: none; }
+    .news-headline:last-child { margin-bottom: 0; }
+    .news-headline p { font-size: 11px; line-height: 1.45; }
+    a.news-headline:hover p { text-decoration: underline; }
+    .telegram-bar { background: #ffffff; border: 0.5px solid #CECBF6; border-radius: 14px; padding: 12px 1.25rem; display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: text; }
+    .telegram-bar .tg-placeholder { flex: 1; font-size: 13px; color: #B4B2A9; }
+    .telegram-bar .tg-hint { font-size: 11px; color: #085041; background: #E1F5EE; padding: 3px 10px; border-radius: 20px; border: 0.5px solid #9FE1CB; }
+    .bank-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 0.5px solid rgba(255,255,255,0.3); }
+    .bank-row:last-child { border-bottom: none; }
+    .bank-name { font-size: 10px; font-weight: 600; }
+    .bank-bal { font-size: 11px; font-weight: 700; }
+    .kid-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+    .kid-name { font-size: 11px; font-weight: 600; }
+    .kid-activity { font-size: 10px; }
+    .fitness-stats { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .fit-tab { flex:1; border:1px solid #F5C4B3; background:#fff; color:#993C1D; font-size:12px; font-weight:600; padding:8px 4px; border-radius:8px; cursor:pointer; }
+    .fit-tab.active { background:#D85A30; color:#fff; border-color:#D85A30; }
+    .email-item { padding: 6px 0; border-bottom: 0.5px solid rgba(24,95,165,0.15); cursor: pointer; }
+    .email-item:last-child { border-bottom: none; }
+    .email-sender { font-size: 11px; font-weight: 600; color: #0C447C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .email-subject { font-size: 10px; color: #185FA5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-item { padding: 5px 0; border-bottom: 0.5px solid rgba(133,79,11,0.15); }
+    .cal-item:last-child { border-bottom: none; }
+    .cal-time { font-size: 10px; font-weight: 600; color: #854F0B; }
+    .cal-title { font-size: 11px; color: #412402; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-span-2 { grid-column: span 2; }
+      .weather-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    /* ── Phone layout ───────────────────────────────────────── */
+    @media (max-width: 600px) {
+      body { background: #F5F3FF; }
+      .main { padding: 0.85rem 0.85rem calc(96px + env(safe-area-inset-bottom)); }
+      /* compact, sticky top bar */
+      .topbar { padding: 0 0.9rem; height: 54px; padding-top: env(safe-area-inset-top); height: calc(54px + env(safe-area-inset-top)); }
+      .topbar-subtitle { display: none; }
+      .tg-pill { display: none; }
+      .topbar-title { font-size: 14px; }
+      .signout-btn { font-size: 12px; padding: 7px 12px; }
+      /* one column everywhere; mini-grids stay multi-col */
+      .grid-4, .grid-3 { grid-template-columns: 1fr; }
+      .col-span-2 { grid-column: span 1; }
+      .grid { gap: 10px; }
+      .section { margin-bottom: 10px; }
+      /* roomier tiles, slightly smaller numbers */
+      .tile { padding: 1.1rem; border-radius: 18px; }
+      .tile-number { font-size: 30px; }
+      .greeting-bar { margin-bottom: 1rem; }
+      .greeting-bar h2 { font-size: 19px; }
+      /* bigger tap targets */
+      .tile-badge { padding: 9px 12px; font-size: 12px; }
+      .fit-tab { padding: 11px 4px; font-size: 13px; }
+      .mini-card { padding: 12px; }
+      /* command bar fixed to bottom like a chat app */
+      .telegram-bar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
+        margin-top: 0; border-radius: 16px 16px 0 0;
+        border: none; border-top: 0.5px solid #CECBF6;
+        padding: 10px 0.9rem calc(10px + env(safe-area-inset-bottom));
+        box-shadow: 0 -4px 18px rgba(38,33,92,0.10); gap: 8px;
+      }
+      .telegram-bar #tg-input { font-size: 16px; } /* 16px stops iOS zoom-on-focus */
+      .telegram-bar #tg-send { padding: 10px 16px; font-size: 14px; }
+      .telegram-bar .tg-hint { display: none; }
+      #tg-recent { margin-bottom: 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-avatar" id="user-avatar">SH</div>
+      <div>
+        <div class="topbar-title">Su's Dashboard</div>
+        <div class="topbar-subtitle">Personal command centre</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="tg-pill"><div class="tg-dot"></div>Telegram connected</div>
+      <button class="signout-btn" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="greeting-bar">
+      <div>
+        <h2 id="greeting-text">Good morning, Su</h2>
+        <p id="date-line">Loading...</p>
+      </div>
+      <div class="birthday-tag" id="birthday-tag" style="display:none;">Happy 38th Birthday!</div>
+    </div>
+
+    <div class="grid grid-4 section">
+
+      <div class="tile col-span-2" style="background:#EEEDFE; border-color:#CECBF6;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#CECBF6;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <span class="tile-label" style="color:#534AB7;">Daily overview</span>
+        </div>
+        <div class="mini-grid">
+          <a class="mini-card" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener" style="background:#CECBF6; text-decoration:none; display:block;">
+            <div class="mini-label" style="color:#534AB7;">Meetings</div>
+            <div class="mini-num" style="color:#26215C;" id="overview-meetings">&mdash;</div>
+            <div class="mini-hint" style="color:#534AB7;" id="overview-next-meeting">Loading...</div>
+          </a>
+          <a class="mini-card" href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener" style="background:#CECBF6; text-decoration:none; display:block;">
+            <div class="mini-label" style="color:#534AB7;">Emails</div>
+            <div class="mini-num" style="color:#26215C;" id="overview-emails">&mdash;</div>
+            <div class="mini-hint" style="color:#534AB7;" id="overview-email-hint">Loading...</div>
+          </a>
+          <a class="mini-card" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener" style="background:#CECBF6; text-decoration:none; display:block;">
+            <div class="mini-label" style="color:#534AB7;">Tasks</div>
+            <div class="mini-num" style="color:#26215C;" id="overview-tasks">&mdash;</div>
+            <div class="mini-hint" style="color:#534AB7;" id="overview-tasks-hint">Loading...</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="tile" style="background:#E6F1FB; border-color:#B5D4F4;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#B5D4F4;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </div>
+          <span class="tile-label" style="color:#185FA5;">Email</span>
+        </div>
+        <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener" title="Open Gmail inbox" style="display:block; text-decoration:none;">
+          <div class="tile-number" style="color:#042C53;" id="email-count">&mdash;</div>
+          <div class="tile-sub" style="color:#185FA5;" id="email-sub">Loading emails...</div>
+        </a>
+        <div id="email-list" style="margin-bottom:10px;"></div>
+        <a href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener" class="tile-badge" style="background:#B5D4F4; color:#042C53; display:block; text-decoration:none;">View drafts in Gmail &rarr;</a>
+      </div>
+
+      <div class="tile" style="background:#FAEEDA; border-color:#FAC775;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#FAC775;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </div>
+          <span class="tile-label" style="color:#854F0B;">Calendar</span>
+        </div>
+        <a href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener" title="Open Google Calendar" style="display:block; text-decoration:none;">
+          <div class="tile-number" style="color:#412402;" id="cal-count">&mdash;</div>
+          <div class="tile-sub" style="color:#854F0B;" id="cal-sub">Loading events...</div>
+        </a>
+        <div id="cal-list"></div>
+      </div>
+
+    </div>
+
+    <div class="grid grid-4 section">
+
+      <div class="tile" style="background:#E1F5EE; border-color:#9FE1CB;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#9FE1CB;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M8 10h6a2 2 0 0 1 0 4H8"/></svg>
+          </div>
+          <span class="tile-label" style="color:#0F6E56;">Finance</span>
+        </div>
+        <div class="tile-number" style="color:#04342C; font-size:24px;" id="fin-total">&mdash;</div>
+        <div class="tile-sub" style="color:#0F6E56;" id="fin-sub">Loading balances&hellip;</div>
+        <div style="margin-bottom:8px;" id="fin-accounts"></div>
+        <div id="fin-foot"></div>
+      </div>
+
+      <div class="tile" style="background:#FAECE7; border-color:#F5C4B3;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#F5C4B3;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#993C1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <span class="tile-label" style="color:#993C1D;">Fitness</span>
+        </div>
+        <div class="fitness-stats">
+          <div>
+            <div style="font-size:20px; font-weight:700; color:#4A1B0C; line-height:1;"><span id="fit-cur">68.5</span><span style="font-size:12px;">kg</span></div>
+            <div style="font-size:10px; color:#993C1D; margin-top:2px;">goal: <span id="fit-goal">55</span>kg</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:20px; font-weight:700; color:#4A1B0C; line-height:1;" id="fit-kcal-left">&mdash;</div>
+            <div style="font-size:10px; color:#993C1D; margin-top:2px;">kcal left today</div>
+          </div>
+        </div>
+        <div class="progress-track" style="background:#F0D0C4;">
+          <div class="progress-fill" id="fit-wprog" style="background:#D85A30; width:0%;"></div>
+        </div>
+        <div style="font-size:10px; color:#993C1D; margin-bottom:6px;" id="fit-wnote">&mdash;</div>
+        <div style="font-size:10px; color:#993C1D; margin-bottom:4px;" id="fit-protein">Protein: &mdash;</div>
+        <div class="progress-track" style="background:#F0D0C4;"><div class="progress-fill" id="fit-pprog" style="background:#0F6E56; width:0%;"></div></div>
+        <div style="font-size:10px; color:#993C1D; margin-bottom:8px;" id="fit-today">Today: &mdash;</div>
+        <button onclick="openFitness()" style="width:100%; border:0; cursor:pointer; background:#D85A30; color:#fff; font-weight:700; font-size:12px; padding:9px; border-radius:8px;">Open tracker</button>
+      </div>
+
+      <div class="tile" style="background:#FBEAF0; border-color:#F4C0D1;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#F4C0D1;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#993556" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <span class="tile-label" style="color:#993556;">Kids</span>
+        </div>
+        <div id="kids-today"><div style="font-size:11px; color:#993556;">Loading classes&hellip;</div></div>
+      </div>
+
+      <div class="tile" style="background:#EAF3DE; border-color:#C0DD97;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#C0DD97;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span class="tile-label" style="color:#3B6D11;">Shopping list</span>
+        </div>
+        <a href="https://app.todoist.com/app/today" target="_blank" rel="noopener" title="Open Todoist" style="display:block; text-decoration:none;">
+          <div class="tile-number" style="color:#173404;" id="task-count">&mdash;</div>
+          <div class="tile-sub" style="color:#3B6D11;" id="task-sub">Loading tasks...</div>
+        </a>
+        <div id="task-list" style="margin-top:8px;"></div>
+      </div>
+
+    </div>
+
+    <div class="grid grid-4 section">
+
+      <div class="tile col-span-2" style="background:#F1EFE8; border-color:#D3D1C7;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#D3D1C7;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5F5E5A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>
+          </div>
+          <span class="tile-label" style="color:#5F5E5A;" id="weather-location">Weather &middot; London</span>
+        </div>
+        <div class="weather-grid" id="weather-grid">
+          <div class="weather-slot" style="background:#D3D1C7;"><div class="w-label" style="color:#5F5E5A;">Now</div><div class="w-temp" style="color:#2C2C2A;">18&deg;C</div><div class="w-desc" style="color:#5F5E5A;">Cloudy</div></div>
+          <div class="weather-slot" style="background:#D3D1C7;"><div class="w-label" style="color:#5F5E5A;">Feels like</div><div class="w-temp" style="color:#2C2C2A;">15&deg;C</div><div class="w-desc" style="color:#5F5E5A;">Wind 12mph</div></div>
+          <div class="weather-slot" style="background:#D3D1C7;"><div class="w-label" style="color:#5F5E5A;">Afternoon</div><div class="w-temp" style="color:#2C2C2A;">21&deg;C</div><div class="w-desc" style="color:#5F5E5A;">Sunny</div></div>
+          <div class="weather-slot" style="background:#D3D1C7;"><div class="w-label" style="color:#5F5E5A;">Evening</div><div class="w-temp" style="color:#2C2C2A;">16&deg;C</div><div class="w-desc" style="color:#5F5E5A;">Clear</div></div>
+        </div>
+      </div>
+
+      <div class="tile col-span-2" style="background:#EEEDFE; border-color:#CECBF6;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#CECBF6;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          </div>
+          <span class="tile-label" style="color:#534AB7;">Work projects</span>
+        </div>
+        <div class="mini-grid">
+          <div class="mini-card" style="background:#CECBF6;">
+            <div class="mini-label" style="color:#534AB7;">Dashboard</div>
+            <div class="mini-num" style="color:#26215C; font-size:14px;">In progress</div>
+            <div class="mini-hint" style="color:#534AB7;">Building shell</div>
+          </div>
+          <div class="mini-card" style="background:#CECBF6;">
+            <div class="mini-label" style="color:#534AB7;">Dental SaaS</div>
+            <div class="mini-num" style="color:#26215C; font-size:14px;">Planning</div>
+            <div class="mini-hint" style="color:#534AB7;">Requirements</div>
+          </div>
+          <div class="mini-card" style="background:#CECBF6;">
+            <div class="mini-label" style="color:#534AB7;">Open tasks</div>
+            <div class="mini-num" style="color:#26215C;">3</div>
+            <div class="mini-hint" style="color:#534AB7;">Across projects</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="grid grid-3 section">
+
+      <div class="tile" style="background:#EEEDFE; border-color:#CECBF6;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#CECBF6;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <span class="tile-label" style="color:#534AB7;">World news</span>
+        </div>
+        <div id="news-world"><div class="news-headline" style="border-left-color:#7F77DD;"><p style="color:#3C3489;">Loading headlines&hellip;</p></div></div>
+      </div>
+
+      <div class="tile" style="background:#E6F1FB; border-color:#B5D4F4;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#B5D4F4;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          </div>
+          <span class="tile-label" style="color:#185FA5;">UK news</span>
+        </div>
+        <div id="news-uk"><div class="news-headline" style="border-left-color:#378ADD;"><p style="color:#0C447C;">Loading headlines&hellip;</p></div></div>
+      </div>
+
+      <div class="tile" style="background:#FAEEDA; border-color:#FAC775;">
+        <div class="tile-header">
+          <div class="tile-icon" style="background:#FAC775;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          </div>
+          <span class="tile-label" style="color:#854F0B;">India news</span>
+        </div>
+        <div id="news-india"><div class="news-headline" style="border-left-color:#EF9F27;"><p style="color:#633806;">Loading headlines&hellip;</p></div></div>
+      </div>
+
+    </div>
+
+    <form class="telegram-bar" id="tg-form" onsubmit="sendCommand(event)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <input id="tg-input" type="text" autocomplete="off" placeholder='Type a command… e.g. "Book a dentist appt Friday 3pm" or "What's on my calendar today?"' style="flex:1;border:none;outline:none;background:transparent;font-size:13px;color:#26215C;" />
+      <button id="tg-send" type="submit" style="border:none;cursor:pointer;background:#7F77DD;color:#fff;font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px;">Send</button>
+      <span class="tg-hint" id="tg-hint">connected</span>
+    </form>
+    <div id="tg-recent" style="margin-top:8px;"></div>
+
+  </div>
+
+  <!-- Fitness tracker modal -->
+  <div id="fit-modal" style="display:none; position:fixed; inset:0; background:rgba(40,15,8,0.45); z-index:1000; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 12px;">
+    <div style="background:#FFF8F5; border:1px solid #F5C4B3; border-radius:16px; max-width:560px; width:100%; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:17px; font-weight:800; color:#4A1B0C;">Fitness tracker</div>
+        <button onclick="closeFitness()" style="border:0; background:#F5C4B3; color:#4A1B0C; width:28px; height:28px; border-radius:8px; cursor:pointer; font-size:16px; font-weight:700;">&times;</button>
+      </div>
+      <!-- tabs -->
+      <div style="display:flex; gap:6px; margin-bottom:14px;">
+        <button class="fit-tab" data-tab="workout" onclick="fitTab('workout')">Workout</button>
+        <button class="fit-tab" data-tab="food" onclick="fitTab('food')">Food</button>
+        <button class="fit-tab" data-tab="weight" onclick="fitTab('weight')">Trends</button>
+        <button class="fit-tab" data-tab="profile" onclick="fitTab('profile')">Profile</button>
+      </div>
+
+      <!-- WORKOUT TAB -->
+      <div id="tab-workout">
+        <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
+          <input type="date" id="fit-date" style="flex:1; min-width:130px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; color:#4A1B0C; font-size:13px;">
+          <select id="fit-session" style="flex:2; min-width:160px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; color:#4A1B0C; font-size:13px; background:#fff;"></select>
+        </div>
+        <div style="display:flex; gap:6px; font-size:10px; font-weight:700; color:#993C1D; text-transform:uppercase; letter-spacing:0.04em; padding:4px 0; border-bottom:1px solid #F5C4B3;">
+          <div style="flex:2;">Exercise (1 rep to failure)</div><div style="flex:1;">Weight</div><div style="flex:1;">Time</div><div style="flex:1.4;">Notes</div>
+        </div>
+        <div id="fit-rows" style="margin-bottom:10px;"></div>
+        <div style="font-size:12px; font-weight:800; color:#4A1B0C; margin:6px 0 4px;">Extra exercises <span style="font-weight:400; color:#993C1D;">(anything beyond the plan)</span></div>
+        <div id="fit-extra-rows" style="margin-bottom:6px;"></div>
+        <button onclick="addExtraRow()" style="border:1px dashed #D85A30; background:#fff; color:#D85A30; font-weight:700; font-size:12px; padding:7px 12px; border-radius:8px; cursor:pointer; margin-bottom:12px;">+ Add extra exercise</button>
+        <div id="fit-msg" style="font-size:12px; color:#0F6E56; margin-bottom:8px; min-height:16px;"></div>
+        <button id="fit-save" onclick="saveFitness()" style="width:100%; border:0; cursor:pointer; background:#D85A30; color:#fff; font-weight:700; font-size:14px; padding:11px; border-radius:10px;">Save workout</button>
+      </div>
+
+      <!-- WEIGHT TAB -->
+      <div id="tab-weight" style="display:none;">
+        <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+          <input type="date" id="w-date" style="flex:1; min-width:120px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+          <input type="number" step="0.1" id="w-kg" placeholder="weight kg" style="flex:1; min-width:90px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+          <button onclick="saveWeight()" style="border:0; cursor:pointer; background:#D85A30; color:#fff; font-weight:700; font-size:13px; padding:8px 14px; border-radius:8px;">Add</button>
+        </div>
+        <div id="w-msg" style="font-size:12px; color:#0F6E56; margin-bottom:8px; min-height:16px;"></div>
+        <div style="font-size:12px; font-weight:800; color:#4A1B0C; margin-bottom:4px;">Weight vs goal</div>
+        <div style="position:relative; height:200px; margin-bottom:14px;"><canvas id="w-chart"></canvas></div>
+        <div style="font-size:12px; font-weight:800; color:#4A1B0C; margin-bottom:4px;">Calories — last 14 days vs target</div>
+        <div style="position:relative; height:180px; margin-bottom:14px;"><canvas id="kcal-chart"></canvas></div>
+        <div style="font-size:12px; font-weight:800; color:#4A1B0C; margin-bottom:4px;">Protein — last 14 days vs goal</div>
+        <div style="position:relative; height:180px;"><canvas id="prot-chart"></canvas></div>
+      </div>
+
+      <!-- FOOD TAB -->
+      <div id="tab-food" style="display:none;">
+        <div style="display:flex; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+          <input type="date" id="f-date" style="flex:1; min-width:120px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+          <input type="time" id="f-time" style="flex:1; min-width:90px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+          <input type="text" id="f-item" list="food-db-list" placeholder="what you ate (pick or type)" oninput="onFoodPick()" style="flex:3; min-width:150px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+          <datalist id="food-db-list"></datalist>
+          <input type="number" id="f-grams" placeholder="grams" oninput="calcFoodKcal()" style="flex:1; min-width:70px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+          <input type="number" id="f-cal" placeholder="kcal" style="flex:1; min-width:70px; padding:7px 9px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;">
+          <button onclick="saveFood()" style="border:0; cursor:pointer; background:#D85A30; color:#fff; font-weight:700; font-size:13px; padding:8px 14px; border-radius:8px;">Add</button>
+        </div>
+        <div style="font-size:11px; color:#993C1D; margin-bottom:4px;">
+          <span id="f-hint">Pick a food + grams — kcal &amp; macros fill in automatically. Anything not in the list is searched in the global Open Food Facts database.</span>
+          <a href="#" id="f-online" onclick="lookupOnline(event)" style="color:#D85A30; font-weight:600; display:none;"> · Search online database</a>
+        </div>
+        <div id="f-macro-preview" style="font-size:11px; color:#0F6E56; font-weight:600; margin-bottom:10px; min-height:14px;"></div>
+        <div id="f-summary" style="background:#FAECE7; border:1px solid #F5C4B3; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:13px; color:#4A1B0C;"></div>
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+          <div style="position:relative; width:110px; height:110px; flex-shrink:0;"><canvas id="macro-chart"></canvas></div>
+          <div id="f-macro-legend" style="font-size:12px; color:#4A1B0C;"></div>
+        </div>
+        <div id="f-list"></div>
+      </div>
+
+      <!-- PROFILE TAB -->
+      <div id="tab-profile" style="display:none;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+          <label style="font-size:12px; color:#993C1D;">Current weight (kg)<input type="number" step="0.1" id="p-cur" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;"></label>
+          <label style="font-size:12px; color:#993C1D;">Goal weight (kg)<input type="number" step="0.1" id="p-goal" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;"></label>
+          <label style="font-size:12px; color:#993C1D;">Height (cm)<input type="number" id="p-height" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;"></label>
+          <label style="font-size:12px; color:#993C1D;">Age<input type="number" id="p-age" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;"></label>
+          <label style="font-size:12px; color:#993C1D;">Activity factor<select id="p-act" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px; background:#fff;">
+            <option value="1.2">Sedentary (1.2)</option><option value="1.375">Lightly active (1.375)</option><option value="1.55">Moderately active (1.55)</option><option value="1.725">Very active (1.725)</option></select></label>
+          <label style="font-size:12px; color:#993C1D;">Daily deficit (kcal)<input type="number" id="p-deficit" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px;"></label>
+          <label style="font-size:12px; color:#993C1D;">Protein goal (g per kg)<select id="p-prot" style="width:100%; margin-top:4px; padding:7px; border:1px solid #F5C4B3; border-radius:8px; font-size:13px; background:#fff;">
+            <option value="1.2">Minimum (1.2 g/kg)</option><option value="1.4">Recommended for fat loss (1.4 g/kg)</option><option value="1.6">Muscle preservation (1.6 g/kg)</option><option value="1.8">High (1.8 g/kg)</option></select></label>
+        </div>
+        <div id="p-calc" style="background:#FAECE7; border:1px solid #F5C4B3; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:13px; color:#4A1B0C;"></div>
+        <div id="p-msg" style="font-size:12px; color:#0F6E56; margin-bottom:8px; min-height:16px;"></div>
+        <button onclick="saveProfile()" style="width:100%; border:0; cursor:pointer; background:#D85A30; color:#fff; font-weight:700; font-size:14px; padding:11px; border-radius:10px;">Save profile</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createClient } = supabase
+
+    const supabaseClient = createClient(
+      'https://kfobfcrsggmhrxcwstwu.supabase.co',
+      'sb_publishable_qLHyJ2TC4Ri__av0-yhq5A_eknY_H3B'
+    )
+
+    function formatTime(dateStr) {
+      const d = new Date(dateStr)
+      return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    }
+
+    function greeting() {
+      const h = new Date().getHours()
+      if (h < 12) return 'Good morning'
+      if (h < 17) return 'Good afternoon'
+      return 'Good evening'
+    }
+
+    function setDateLine() {
+      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+      const months = ['January','February','March','April','May','June','July','August','September','October','November','December']
+      const now = new Date()
+      document.getElementById('date-line').textContent =
+        days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear()
+      document.getElementById('greeting-text').textContent = greeting() + ', Su'
+      if (now.getDate() === 26 && now.getMonth() === 4) {
+        document.getElementById('birthday-tag').style.display = 'block'
+      }
+    }
+
+    function escapeHtml(s) {
+      return (s || '').replace(/[&<>"']/g, c =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    }
+
+    function fmtDay(dateStr) {
+      const d = new Date(dateStr)
+      const today = new Date(); today.setHours(0, 0, 0, 0)
+      const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1)
+      const ds = new Date(d); ds.setHours(0, 0, 0, 0)
+      if (ds.getTime() === today.getTime()) return 'Today'
+      if (ds.getTime() === tomorrow.getTime()) return 'Tomorrow'
+      return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    }
+
+    const ALLOWED_EMAILS = ['shahsuhani1@gmail.com', 'suhani.vishal01@gmail.com']
+    // Works on whatever host/path this is deployed to (Netlify, GitHub Pages, etc.)
+    const LOGIN_URL = new URL('index.html', window.location.href).href
+
+    async function init() {
+      setDateLine()
+
+      const { data: { session } } = await supabaseClient.auth.getSession()
+      if (!session) {
+        window.location.replace(LOGIN_URL)
+        return
+      }
+      const email = (session.user && session.user.email ? session.user.email : '').toLowerCase()
+      if (!ALLOWED_EMAILS.includes(email)) {
+        await supabaseClient.auth.signOut()
+        document.body.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;' +
+          'font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#26215C;text-align:center;padding:2rem;">' +
+          '<div><h2 style="margin-bottom:8px;">This dashboard is private</h2>' +
+          '<p style="color:#7F77DD;font-size:14px;">Access is restricted to Su\'s account only. Signing you out&hellip;</p></div></div>'
+        document.documentElement.style.visibility = 'visible'
+        setTimeout(() => window.location.replace(LOGIN_URL), 2000)
+        return
+      }
+
+      document.documentElement.style.visibility = 'visible'
+      const av = document.getElementById('user-avatar')
+      if (av && email) av.textContent = email.slice(0, 2).toUpperCase()
+      document.getElementById('email-sub').textContent = 'Loading emails...'
+      document.getElementById('cal-sub').textContent = 'Loading events...'
+      await Promise.all([loadEmails(), loadCalendar(), loadTasks(), loadNews(), loadFinance(), loadTelegram(), loadFitness(), loadFoodDb(), loadKids()])
+
+      const fs = document.getElementById('fit-session'), fd = document.getElementById('fit-date')
+      if (fs) fs.addEventListener('change', renderFitRows)
+      if (fd) fd.addEventListener('change', renderFitRows)
+      const fdt = document.getElementById('f-date')
+      if (fdt) fdt.addEventListener('change', loadFood)
+      const fm = document.getElementById('fit-modal')
+      if (fm) fm.addEventListener('click', e => { if (e.target === fm) closeFitness() })
+    }
+
+    const SUBMIT_URL = 'https://kfobfcrsggmhrxcwstwu.supabase.co/functions/v1/submit-command'
+
+    async function sendCommand(ev) {
+      if (ev) ev.preventDefault()
+      const input = document.getElementById('tg-input')
+      const btn = document.getElementById('tg-send')
+      const hint = document.getElementById('tg-hint')
+      const text = (input.value || '').trim()
+      if (!text) return
+      btn.disabled = true; const prev = btn.textContent; btn.textContent = 'Sending…'
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession()
+        if (!session) { if (hint) hint.textContent = 'please sign in'; return }
+        const res = await fetch(SUBMIT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ text })
+        })
+        if (res.ok) {
+          input.value = ''
+          if (hint) hint.textContent = 'sent ✓'
+          await loadTelegram()
+        } else {
+          if (hint) hint.textContent = 'send failed'
+        }
+      } catch (e) {
+        if (hint) hint.textContent = 'send failed'
+      } finally {
+        btn.disabled = false; btn.textContent = prev
+      }
+    }
+
+    async function loadTasks() {
+      try {
+        // Tasks tile shows ONLY the shopping list (vb, Kingsbury and supermarket)
+        const { data: rows, error } = await supabaseClient
+          .from('todoist_tasks')
+          .select('content, project_name, due_date, is_completed')
+          .eq('is_completed', false)
+          .ilike('project_name', '%shopping list (vb%')
+          .order('content', { ascending: true })
+
+        if (error) { showTaskError('Could not load tasks'); return }
+
+        const tasks = rows || []
+
+        const cnt = document.getElementById('task-count')
+        if (cnt) cnt.textContent = tasks.length
+        const sub = document.getElementById('task-sub')
+        if (sub) sub.textContent = 'on the shopping list'
+
+        const ov = document.getElementById('overview-tasks')
+        if (ov) ov.textContent = tasks.length
+        const ovh = document.getElementById('overview-tasks-hint')
+        if (ovh) ovh.textContent = tasks.length ? 'Shopping to buy' : 'List clear'
+
+        const list = document.getElementById('task-list')
+        if (list) {
+          list.innerHTML = ''
+          if (tasks.length === 0) {
+            list.innerHTML = '<div style="font-size:11px; color:#3B6D11;">Shopping list is empty</div>'
+          } else {
+            tasks.slice(0, 8).forEach(t => {
+              const item = document.createElement('div')
+              item.className = 'tile-badge'
+              item.style.cssText = 'background:#EAF3DE; border:0.5px solid #C0DD97; color:#173404; margin-bottom:6px; display:block;'
+              item.textContent = t.content
+              list.appendChild(item)
+            })
+            if (tasks.length > 8) {
+              const more = document.createElement('div')
+              more.style.cssText = 'font-size:10px; color:#3B6D11; margin-top:2px;'
+              more.textContent = '+' + (tasks.length - 8) + ' more in Todoist'
+              list.appendChild(more)
+            }
+          }
+        }
+      } catch (e) {
+        showTaskError('Could not load tasks')
+      }
+    }
+
+    function showTaskError(msg) {
+      const cnt = document.getElementById('task-count')
+      if (cnt) cnt.textContent = '—'
+      const sub = document.getElementById('task-sub')
+      if (sub) sub.textContent = msg
+    }
+
+    async function loadTelegram() {
+      try {
+        const { data: rows, error } = await supabaseClient
+          .from('telegram_commands')
+          .select('text, status, result, received_at')
+          .order('received_at', { ascending: false })
+          .limit(5)
+
+        const el = document.getElementById('tg-recent')
+        const hint = document.getElementById('tg-hint')
+        if (error || !el) return
+        const cmds = rows || []
+        if (cmds.length === 0) { el.innerHTML = ''; return }
+
+        const colour = s => s === 'done' ? '#1D9E75' : s === 'error' ? '#C0392B' : '#B8860B'
+        const bg = s => s === 'done' ? '#E1F5EE' : s === 'error' ? '#FBE4E4' : '#FFF4D6'
+        el.innerHTML = cmds.map(c => {
+          const t = new Date(c.received_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+          const st = (c.status || 'pending')
+          return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:0.5px solid #EEEDFE;">' +
+            '<span style="flex-shrink:0;font-size:9px;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:9px;color:' +
+            colour(st) + ';background:' + bg(st) + ';">' + escapeHtml(st) + '</span>' +
+            '<div style="flex:1;min-width:0;"><div style="font-size:12px;color:#26215C;">' + escapeHtml(c.text || '') + '</div>' +
+            (c.result ? '<div style="font-size:11px;color:#7F77DD;">' + escapeHtml(c.result) + '</div>' : '') +
+            '<div style="font-size:10px;color:#B4B2A9;">' + t + '</div></div></div>'
+        }).join('')
+
+        const pending = cmds.filter(c => (c.status || 'pending') === 'pending').length
+        if (hint) hint.textContent = pending > 0 ? pending + ' pending' : 'connected'
+      } catch (e) { /* leave bar as-is */ }
+    }
+
+    // TrueLayer connect endpoint (Supabase edge function). Opening it starts the bank-link flow.
+    const CONNECT_URL = 'https://kfobfcrsggmhrxcwstwu.supabase.co/functions/v1/truelayer'
+
+    function gbp(n) {
+      return '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+    }
+
+    async function loadFinance() {
+      try {
+        const [{ data: accts }, { data: summ }] = await Promise.all([
+          supabaseClient.from('bank_accounts').select('display_name, account_type, balance, currency').order('balance', { ascending: false }),
+          supabaseClient.from('finance_summary').select('total_balance, updated_at').eq('id', 1)
+        ])
+
+        const accounts = accts || []
+        const total = (summ && summ[0] && summ[0].total_balance != null)
+          ? summ[0].total_balance
+          : accounts.reduce((s, a) => s + Number(a.balance || 0), 0)
+
+        const totalEl = document.getElementById('fin-total')
+        const subEl = document.getElementById('fin-sub')
+        const listEl = document.getElementById('fin-accounts')
+        const footEl = document.getElementById('fin-foot')
+
+        if (accounts.length === 0) {
+          totalEl.textContent = gbp(0)
+          subEl.textContent = 'No bank connected yet'
+          listEl.innerHTML = ''
+          footEl.innerHTML =
+            '<a href="' + CONNECT_URL + '" class="tile-badge" style="background:#0F6E56; color:#fff; display:block; text-align:center; text-decoration:none;">+ Connect your bank (TrueLayer)</a>'
+          return
+        }
+
+        totalEl.textContent = gbp(total)
+        subEl.textContent = 'combined balance · ' + accounts.length + ' account' + (accounts.length > 1 ? 's' : '')
+        listEl.innerHTML = accounts.map(a =>
+          '<div class="bank-row"><span class="bank-name" style="color:#0F6E56;">' +
+          escapeHtml(a.display_name || a.account_type || 'Account') +
+          '</span><span class="bank-bal" style="color:#04342C;">' + gbp(a.balance) + '</span></div>'
+        ).join('')
+        footEl.innerHTML =
+          '<a href="' + CONNECT_URL + '" class="tile-badge" style="background:#9FE1CB; color:#04342C; display:block; text-align:center; text-decoration:none;">↻ Refresh / reconnect bank</a>'
+      } catch (e) {
+        const subEl = document.getElementById('fin-sub')
+        if (subEl) subEl.textContent = 'Could not load finance'
+      }
+    }
+
+    const NEWS_STYLES = {
+      world: { border: '#7F77DD', text: '#3C3489' },
+      uk:    { border: '#378ADD', text: '#0C447C' },
+      india: { border: '#EF9F27', text: '#633806' }
+    }
+
+    async function loadNews() {
+      try {
+        const { data: rows, error } = await supabaseClient
+          .from('news_headlines')
+          .select('region, rank, title, url')
+          .order('rank', { ascending: true })
+
+        if (error) { renderNewsError(); return }
+
+        const byRegion = { world: [], uk: [], india: [] }
+        ;(rows || []).forEach(r => { if (byRegion[r.region]) byRegion[r.region].push(r) })
+
+        Object.keys(byRegion).forEach(region => {
+          const el = document.getElementById('news-' + region)
+          if (!el) return
+          const items = byRegion[region]
+          const s = NEWS_STYLES[region]
+          if (items.length === 0) {
+            el.innerHTML = '<div class="news-headline" style="border-left-color:' + s.border +
+              ';"><p style="color:' + s.text + ';">No headlines yet</p></div>'
+            return
+          }
+          el.innerHTML = items.map(i =>
+            '<a class="news-headline" href="' + encodeURI(i.url) + '" target="_blank" rel="noopener" ' +
+            'style="border-left-color:' + s.border + ';"><p style="color:' + s.text + ';">' +
+            escapeHtml(i.title) + '</p></a>'
+          ).join('')
+        })
+      } catch (e) {
+        renderNewsError()
+      }
+    }
+
+    function renderNewsError() {
+      ['world','uk','india'].forEach(region => {
+        const el = document.getElementById('news-' + region)
+        const s = NEWS_STYLES[region]
+        if (el) el.innerHTML = '<div class="news-headline" style="border-left-color:' + s.border +
+          ';"><p style="color:' + s.text + ';">Could not load news</p></div>'
+      })
+    }
+
+    // ---------- Fitness tracker (reads/writes Supabase directly, no Claude tokens) ----------
+    let FIT_TEMPLATE = []   // all template rows
+    let FIT_EMAIL = null
+    let FIT_PROFILE = null  // fitness_profile row
+    let WEIGHT_CHART = null
+
+    function todayISO() { return new Date().toLocaleDateString('en-CA') } // YYYY-MM-DD local
+
+    // Mifflin-St Jeor (female) BMR -> TDEE -> daily target (TDEE - deficit, floored at 1200)
+    function dailyTarget(p) {
+      if (!p) return null
+      const bmr = 10 * p.current_weight + 6.25 * p.height_cm - 5 * p.age - 161
+      const tdee = bmr * (p.activity_factor || 1.375)
+      return Math.max(1200, Math.round(tdee - (p.deficit || 500)))
+    }
+
+    // Protein target: g per kg of current bodyweight (default 1.4 g/kg — right for fat loss at Su's age)
+    function proteinTarget(p) {
+      if (!p) return null
+      return Math.round((p.protein_per_kg || 1.4) * p.current_weight)
+    }
+
+    async function loadFitness() {
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession()
+        FIT_EMAIL = session?.user?.email || null
+
+        const [{ data: tpl }, { data: prof }] = await Promise.all([
+          supabaseClient.from('workout_template')
+            .select('session_code, session_name, day_order, exercise_order, exercise_name, is_cardio')
+            .order('day_order').order('exercise_order'),
+          supabaseClient.from('fitness_profile').select('*').eq('user_email', FIT_EMAIL).maybeSingle()
+        ])
+        FIT_TEMPLATE = tpl || []
+        FIT_PROFILE = prof || null
+
+        // suggested session: rotate day1-4 by day-of-year
+        const codes = [...new Set(FIT_TEMPLATE.map(r => r.session_code))]
+        const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(),0,0)) / 86400000)
+        const suggested = codes.length ? codes[doy % codes.length] : null
+        const sName = FIT_TEMPLATE.find(r => r.session_code === suggested)?.session_name || '—'
+        const todayEl = document.getElementById('fit-today')
+        if (todayEl) todayEl.textContent = 'Today: ' + sName
+
+        // populate session dropdown
+        const sel = document.getElementById('fit-session')
+        if (sel) {
+          sel.innerHTML = codes.map(c => {
+            const n = FIT_TEMPLATE.find(r => r.session_code === c)?.session_name || c
+            return '<option value="' + c + '"' + (c === suggested ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'
+          }).join('')
+        }
+
+        // tile weight + goal + progress
+        if (FIT_PROFILE) {
+          const cur = FIT_PROFILE.current_weight, goal = FIT_PROFILE.goal_weight
+          document.getElementById('fit-cur').textContent = cur
+          document.getElementById('fit-goal').textContent = goal
+          const start = 68.5 // starting reference for progress bar
+          const pct = Math.max(0, Math.min(100, ((start - cur) / (start - goal)) * 100))
+          document.getElementById('fit-wprog').style.width = (isFinite(pct) ? pct : 0) + '%'
+          const toGo = (cur - goal).toFixed(1)
+          document.getElementById('fit-wnote').textContent = toGo > 0 ? toGo + 'kg to goal' : 'Goal reached!'
+        }
+
+        // tile: kcal left + protein today
+        const target = dailyTarget(FIT_PROFILE)
+        const { data: food } = await supabaseClient.from('food_logs')
+          .select('calories, protein').eq('log_date', todayISO())
+        const eaten = (food || []).reduce((s, r) => s + (r.calories || 0), 0)
+        const protEaten = Math.round((food || []).reduce((s, r) => s + (Number(r.protein) || 0), 0))
+        const leftEl = document.getElementById('fit-kcal-left')
+        if (leftEl && target != null) {
+          const left = target - eaten
+          leftEl.textContent = left
+          leftEl.style.color = left < 0 ? '#B3261E' : '#4A1B0C'
+        }
+        const pTarget = proteinTarget(FIT_PROFILE)
+        const protEl = document.getElementById('fit-protein')
+        if (protEl && pTarget) {
+          protEl.textContent = 'Protein: ' + protEaten + ' / ' + pTarget + 'g'
+          const pp = document.getElementById('fit-pprog')
+          if (pp) pp.style.width = Math.min(100, (protEaten / pTarget) * 100) + '%'
+        }
+      } catch (e) {
+        const note = document.getElementById('fit-wnote')
+        if (note) note.textContent = 'Could not load fitness data'
+      }
+    }
+
+    // ----- tabs -----
+    function fitTab(name) {
+      ['workout','weight','food','profile'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = (t === name ? 'block' : 'none')
+        document.querySelector('.fit-tab[data-tab="' + t + '"]').classList.toggle('active', t === name)
+      })
+      if (name === 'weight') { loadWeightChart(); loadIntakeCharts() }
+      if (name === 'food') loadFood()
+      if (name === 'profile') fillProfile()
+    }
+
+    // ----- weight -----
+    async function loadWeightChart() {
+      const { data } = await supabaseClient.from('weight_logs')
+        .select('log_date, weight').order('log_date')
+      const rows = data || []
+      const labels = rows.map(r => r.log_date)
+      const weights = rows.map(r => r.weight)
+      const goal = FIT_PROFILE ? FIT_PROFILE.goal_weight : 55
+      const ctx = document.getElementById('w-chart')
+      if (!ctx) return
+      if (WEIGHT_CHART) WEIGHT_CHART.destroy()
+      WEIGHT_CHART = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'Weight (kg)', data: weights, borderColor: '#D85A30', backgroundColor: 'rgba(216,90,48,0.12)', fill: true, tension: 0.3, pointRadius: 3 },
+          { label: 'Goal', data: labels.map(() => goal), borderColor: '#0F6E56', borderDash: [6,4], pointRadius: 0, fill: false }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { font: { size: 11 }, color: '#4A1B0C' } } },
+          scales: { y: { ticks: { color: '#993C1D' } }, x: { ticks: { color: '#993C1D', maxRotation: 0, autoSkip: true } } } }
+      })
+    }
+
+    let KCAL_CHART = null, PROT_CHART = null
+    async function loadIntakeCharts() {
+      const since = new Date(); since.setDate(since.getDate() - 13)
+      const sinceISO = since.toLocaleDateString('en-CA')
+      const { data } = await supabaseClient.from('food_logs')
+        .select('log_date, calories, protein').gte('log_date', sinceISO)
+      const byDay = {}
+      ;(data || []).forEach(r => {
+        byDay[r.log_date] = byDay[r.log_date] || { k: 0, p: 0 }
+        byDay[r.log_date].k += r.calories || 0
+        byDay[r.log_date].p += Number(r.protein) || 0
+      })
+      const labels = [], kcals = [], prots = []
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i)
+        const iso = d.toLocaleDateString('en-CA')
+        labels.push(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))
+        kcals.push(byDay[iso] ? byDay[iso].k : 0)
+        prots.push(byDay[iso] ? Math.round(byDay[iso].p * 10) / 10 : 0)
+      }
+      const target = dailyTarget(FIT_PROFILE), pTarget = proteinTarget(FIT_PROFILE)
+      const mkBar = (old, id, vals, goal, colour, goalColour) => {
+        const ctx = document.getElementById(id)
+        if (!ctx) return old
+        if (old) old.destroy()
+        return new Chart(ctx, {
+          data: { labels, datasets: [
+            { type: 'bar', data: vals, backgroundColor: colour, borderRadius: 4 },
+            { type: 'line', data: labels.map(() => goal), borderColor: goalColour, borderDash: [6, 4], pointRadius: 0 }
+          ]},
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { color: '#993C1D' } }, x: { ticks: { color: '#993C1D', maxRotation: 0, autoSkip: true } } } }
+        })
+      }
+      KCAL_CHART = mkBar(KCAL_CHART, 'kcal-chart', kcals, target, '#D85A30', '#0F6E56')
+      PROT_CHART = mkBar(PROT_CHART, 'prot-chart', prots, pTarget, '#0F6E56', '#D85A30')
+    }
+
+    async function saveWeight() {
+      const msg = document.getElementById('w-msg')
+      const date = document.getElementById('w-date').value
+      const kg = parseFloat(document.getElementById('w-kg').value)
+      if (!date || isNaN(kg)) { msg.style.color = '#993C1D'; msg.textContent = 'Enter date and weight.'; return }
+      msg.style.color = '#0F6E56'; msg.textContent = 'Saving…'
+      const { error } = await supabaseClient.from('weight_logs')
+        .upsert({ user_email: FIT_EMAIL, log_date: date, weight: kg }, { onConflict: 'user_email,log_date' })
+      if (error) { msg.style.color = '#993C1D'; msg.textContent = 'Failed: ' + error.message; return }
+      // update current_weight on profile to the latest dated entry
+      const { data: latest } = await supabaseClient.from('weight_logs')
+        .select('weight').order('log_date', { ascending: false }).limit(1)
+      if (latest && latest.length) {
+        await supabaseClient.from('fitness_profile')
+          .update({ current_weight: latest[0].weight, updated_at: new Date().toISOString() })
+          .eq('user_email', FIT_EMAIL)
+      }
+      msg.textContent = 'Saved ✓'
+      document.getElementById('w-kg').value = ''
+      await loadFitness(); loadWeightChart()
+    }
+
+    // ----- food database (offline kcal auto-calc) -----
+    let FOOD_DB = []  // {name, kcal_per_100g, default_portion_g}
+    async function loadFoodDb() {
+      const { data } = await supabaseClient.from('food_db')
+        .select('name, kcal_per_100g, default_portion_g, protein_per_100g, carbs_per_100g, fat_per_100g').order('name')
+      FOOD_DB = data || []
+      const dl = document.getElementById('food-db-list')
+      if (dl) dl.innerHTML = FOOD_DB.map(f =>
+        '<option value="' + escapeHtml(f.name) + '">' + f.kcal_per_100g + ' kcal/100g</option>').join('')
+    }
+    function findFood(name) {
+      if (!name) return null
+      const n = name.trim().toLowerCase()
+      return FOOD_DB.find(f => f.name.toLowerCase() === n) || null
+    }
+    let CUR_MACROS = null // {protein, carbs, fat} for the food being added
+    function onFoodPick() {
+      const f = findFood(document.getElementById('f-item').value)
+      const online = document.getElementById('f-online')
+      if (f) {
+        if (!document.getElementById('f-grams').value && f.default_portion_g)
+          document.getElementById('f-grams').value = f.default_portion_g
+        document.getElementById('f-hint').textContent = f.name + ': ' + f.kcal_per_100g + ' kcal per 100g'
+        online.style.display = 'none'
+        calcFoodKcal()
+      } else {
+        CUR_MACROS = null
+        document.getElementById('f-macro-preview').textContent = ''
+        document.getElementById('f-hint').textContent = 'Not in your list —'
+        online.style.display = 'inline'
+      }
+    }
+    function calcFoodKcal() {
+      const f = findFood(document.getElementById('f-item').value)
+      const g = parseFloat(document.getElementById('f-grams').value)
+      const pv = document.getElementById('f-macro-preview')
+      if (f && !isNaN(g)) {
+        document.getElementById('f-cal').value = Math.round(f.kcal_per_100g * g / 100)
+        const r1 = v => v != null ? Math.round(v * g / 100 * 10) / 10 : null
+        CUR_MACROS = { protein: r1(f.protein_per_100g), carbs: r1(f.carbs_per_100g), fat: r1(f.fat_per_100g) }
+        pv.textContent = (CUR_MACROS.protein != null)
+          ? 'P ' + CUR_MACROS.protein + 'g · C ' + CUR_MACROS.carbs + 'g · F ' + CUR_MACROS.fat + 'g'
+          : ''
+      } else { CUR_MACROS = null; if (pv) pv.textContent = '' }
+    }
+    async function lookupOnline(ev) {
+      ev.preventDefault()
+      const q = document.getElementById('f-item').value.trim()
+      const hint = document.getElementById('f-hint')
+      if (!q) return
+      hint.textContent = 'Searching…'
+      try {
+        const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' +
+          encodeURIComponent(q) + '&search_simple=1&action=process&json=1&page_size=1&fields=product_name,nutriments'
+        const res = await fetch(url)
+        const j = await res.json()
+        const p = (j.products || [])[0]
+        const n = p && p.nutriments
+        const k = n && n['energy-kcal_100g']
+        if (k) {
+          // add to local list (with macros) so it's reusable + auto-calcs
+          const rec = {
+            name: q, kcal_per_100g: Math.round(k), default_portion_g: 100,
+            protein_per_100g: n['proteins_100g'] != null ? n['proteins_100g'] : null,
+            carbs_per_100g: n['carbohydrates_100g'] != null ? n['carbohydrates_100g'] : null,
+            fat_per_100g: n['fat_100g'] != null ? n['fat_100g'] : null
+          }
+          FOOD_DB.push(rec)
+          await supabaseClient.from('food_db').insert(rec)
+          hint.textContent = q + ': ' + Math.round(k) + ' kcal per 100g (saved to your database)'
+          document.getElementById('f-online').style.display = 'none'
+          if (!document.getElementById('f-grams').value) document.getElementById('f-grams').value = 100
+          calcFoodKcal()
+        } else { hint.textContent = 'No match found online — enter kcal manually.' }
+      } catch (e) { hint.textContent = 'Lookup failed — enter kcal manually.' }
+    }
+
+    // ----- food -----
+    let MACRO_CHART = null
+    function bar(label, val, max, colour) {
+      const pct = max > 0 ? Math.min(100, (val / max) * 100) : 0
+      return '<div style="margin-bottom:7px;"><div style="display:flex; justify-content:space-between; font-size:12px;"><span>' + label +
+        '</span><b>' + val + ' / ' + max + '</b></div>' +
+        '<div style="background:#F0D0C4; height:6px; border-radius:4px; overflow:hidden; margin-top:3px;">' +
+        '<div style="background:' + colour + '; width:' + pct + '%; height:6px; border-radius:4px;"></div></div></div>'
+    }
+    async function loadFood() {
+      const date = document.getElementById('f-date').value || todayISO()
+      const { data } = await supabaseClient.from('food_logs')
+        .select('id, meal_time, item, calories, grams, protein, carbs, fat, source').eq('log_date', date)
+        .order('meal_time', { ascending: true })
+      const rows = data || []
+      const eaten = rows.reduce((s, r) => s + (r.calories || 0), 0)
+      const prot = Math.round(rows.reduce((s, r) => s + (Number(r.protein) || 0), 0) * 10) / 10
+      const carbs = Math.round(rows.reduce((s, r) => s + (Number(r.carbs) || 0), 0) * 10) / 10
+      const fat = Math.round(rows.reduce((s, r) => s + (Number(r.fat) || 0), 0) * 10) / 10
+      const target = dailyTarget(FIT_PROFILE) || 0
+      const pTarget = proteinTarget(FIT_PROFILE) || 0
+      const diff = target - eaten
+      document.getElementById('f-summary').innerHTML =
+        bar('Calories (kcal)', eaten, target, diff < 0 ? '#B3261E' : '#D85A30') +
+        bar('Protein (g)', prot, pTarget, '#0F6E56') +
+        '<div style="font-size:12px; color:' + (diff < 0 ? '#B3261E' : '#0F6E56') + '; font-weight:600;">' +
+        (diff < 0 ? 'Over by ' + Math.abs(diff) + ' kcal' : diff + ' kcal left') +
+        ' · protein ' + (pTarget - prot > 0 ? Math.round((pTarget - prot) * 10) / 10 + 'g to go' : 'goal hit ✓') + '</div>'
+      // macro doughnut
+      const ctx = document.getElementById('macro-chart')
+      if (ctx) {
+        if (MACRO_CHART) MACRO_CHART.destroy()
+        MACRO_CHART = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: ['Protein', 'Carbs', 'Fat'], datasets: [{ data: [prot * 4, carbs * 4, fat * 9],
+            backgroundColor: ['#0F6E56', '#FAC775', '#D85A30'], borderWidth: 0 }] },
+          options: { plugins: { legend: { display: false } }, cutout: '62%' }
+        })
+        document.getElementById('f-macro-legend').innerHTML =
+          '<div><span style="color:#0F6E56;">●</span> Protein <b>' + prot + 'g</b> (' + Math.round(prot * 4) + ' kcal)</div>' +
+          '<div><span style="color:#B8860B;">●</span> Carbs <b>' + carbs + 'g</b> (' + Math.round(carbs * 4) + ' kcal)</div>' +
+          '<div><span style="color:#D85A30;">●</span> Fat <b>' + fat + 'g</b> (' + Math.round(fat * 9) + ' kcal)</div>'
+      }
+      const list = document.getElementById('f-list')
+      list.innerHTML = rows.length ? rows.map(r =>
+        '<div style="padding:7px 0; border-bottom:1px solid #F5DDD2; font-size:13px; color:#4A1B0C;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+        '<span>' + (r.meal_time ? '<b style="color:#993C1D;">' + r.meal_time.slice(0,5) + '</b> ' : '') + escapeHtml(r.item) +
+        (r.grams ? ' <span style="color:#993C1D;">(' + r.grams + 'g)</span>' : '') +
+        (r.source === 'telegram' ? ' <span style="font-size:9px; background:#E1F5EE; color:#085041; padding:1px 6px; border-radius:8px;">via Telegram</span>' : '') + '</span>' +
+        '<span>' + (r.calories || 0) + ' kcal <button onclick="deleteFood(' + r.id + ')" style="border:0; background:none; color:#B3261E; cursor:pointer; font-size:14px; margin-left:6px;">&times;</button></span></div>' +
+        (r.protein != null ? '<div style="font-size:11px; color:#993C1D;">P ' + r.protein + 'g · C ' + (r.carbs ?? '–') + 'g · F ' + (r.fat ?? '–') + 'g</div>' : '') +
+        '</div>'
+      ).join('') : '<div style="font-size:12px; color:#993C1D; padding:8px 0;">No food logged for this day yet.</div>'
+    }
+
+    async function saveFood() {
+      const date = document.getElementById('f-date').value || todayISO()
+      const item = document.getElementById('f-item').value.trim()
+      const cal = parseInt(document.getElementById('f-cal').value)
+      const grams = parseFloat(document.getElementById('f-grams').value)
+      const time = document.getElementById('f-time').value || null
+      if (!item) return
+      await supabaseClient.from('food_logs').insert({
+        user_email: FIT_EMAIL, log_date: date, meal_time: time, item,
+        calories: isNaN(cal) ? null : cal, grams: isNaN(grams) ? null : grams,
+        protein: CUR_MACROS ? CUR_MACROS.protein : null,
+        carbs: CUR_MACROS ? CUR_MACROS.carbs : null,
+        fat: CUR_MACROS ? CUR_MACROS.fat : null,
+        source: 'dashboard'
+      })
+      document.getElementById('f-item').value = ''
+      document.getElementById('f-cal').value = ''
+      document.getElementById('f-grams').value = ''
+      document.getElementById('f-macro-preview').textContent = ''
+      CUR_MACROS = null
+      document.getElementById('f-hint').textContent = 'Added ✓'
+      loadFood(); loadFitness()
+    }
+
+    async function deleteFood(id) {
+      await supabaseClient.from('food_logs').delete().eq('id', id)
+      loadFood(); loadFitness()
+    }
+
+    // ----- profile -----
+    function fillProfile() {
+      const p = FIT_PROFILE || { current_weight:68.5, goal_weight:55, height_cm:153, age:38, activity_factor:1.375, deficit:500, protein_per_kg:1.4 }
+      document.getElementById('p-prot').value = p.protein_per_kg || 1.4
+      document.getElementById('p-cur').value = p.current_weight
+      document.getElementById('p-goal').value = p.goal_weight
+      document.getElementById('p-height').value = p.height_cm
+      document.getElementById('p-age').value = p.age
+      document.getElementById('p-act').value = p.activity_factor
+      document.getElementById('p-deficit').value = p.deficit
+      updateCalc()
+      ;['p-cur','p-goal','p-height','p-age','p-act','p-deficit','p-prot'].forEach(id => {
+        document.getElementById(id).oninput = updateCalc
+        document.getElementById(id).onchange = updateCalc
+      })
+    }
+    function readProfileForm() {
+      return {
+        current_weight: parseFloat(document.getElementById('p-cur').value),
+        goal_weight: parseFloat(document.getElementById('p-goal').value),
+        height_cm: parseFloat(document.getElementById('p-height').value),
+        age: parseInt(document.getElementById('p-age').value),
+        activity_factor: parseFloat(document.getElementById('p-act').value),
+        deficit: parseInt(document.getElementById('p-deficit').value),
+        protein_per_kg: parseFloat(document.getElementById('p-prot').value)
+      }
+    }
+    function updateCalc() {
+      const p = readProfileForm()
+      const t = dailyTarget(p)
+      const bmr = Math.round(10 * p.current_weight + 6.25 * p.height_cm - 5 * p.age - 161)
+      const tdee = Math.round(bmr * (p.activity_factor || 1.375))
+      const pt = proteinTarget(p)
+      document.getElementById('p-calc').innerHTML =
+        'BMR <b>' + bmr + '</b> · TDEE <b>' + tdee + '</b> · Daily target <b style="color:#B3261E;">' + t + ' kcal</b> · Protein goal <b style="color:#0F6E56;">' + pt + 'g/day</b>'
+    }
+    async function saveProfile() {
+      const msg = document.getElementById('p-msg')
+      const p = readProfileForm()
+      p.daily_target = dailyTarget(p)
+      p.user_email = FIT_EMAIL
+      p.updated_at = new Date().toISOString()
+      msg.style.color = '#0F6E56'; msg.textContent = 'Saving…'
+      const { error } = await supabaseClient.from('fitness_profile')
+        .upsert(p, { onConflict: 'user_email' })
+      if (error) { msg.style.color = '#993C1D'; msg.textContent = 'Failed: ' + error.message; return }
+      msg.textContent = 'Saved ✓'
+      await loadFitness()
+    }
+
+    async function renderFitRows() {
+      const code = document.getElementById('fit-session').value
+      const date = document.getElementById('fit-date').value
+      const rowsEl = document.getElementById('fit-rows')
+      const exs = FIT_TEMPLATE.filter(r => r.session_code === code)
+
+      // prefill from any existing log for this date+session (incl. extras)
+      let existing = {}, extras = []
+      if (date) {
+        const { data } = await supabaseClient
+          .from('workout_logs')
+          .select('exercise_name, weight, timing, cardio_minutes, notes, session_code')
+          .eq('log_date', date).in('session_code', [code, 'extra'])
+        ;(data || []).forEach(r => {
+          if (r.session_code === 'extra') extras.push(r)
+          else existing[r.exercise_name] = r
+        })
+      }
+
+      const inp = (ex, f, ph, val, flex) =>
+        '<input data-ex="' + escapeHtml(ex) + '" data-f="' + f + '" type="text" placeholder="' + ph + '" value="' + escapeHtml(val || '') + '" style="flex:' + (flex || 1) + '; min-width:0; padding:6px; border:1px solid #F5C4B3; border-radius:6px; font-size:12px;">'
+
+      rowsEl.innerHTML = exs.map(r => {
+        const ex = existing[r.exercise_name] || {}
+        if (r.is_cardio) {
+          return '<div style="display:flex; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid #F5DDD2;">' +
+            '<div style="flex:2; font-size:13px; color:#4A1B0C; font-weight:600;">' + escapeHtml(r.exercise_name) + '</div>' +
+            inp(r.exercise_name, 'cardio_minutes', 'min (10)', ex.cardio_minutes) +
+            inp(r.exercise_name, 'timing', 'level', ex.timing) +
+            inp(r.exercise_name, 'notes', 'notes', ex.notes, 1.4) +
+            '</div>'
+        }
+        return '<div style="display:flex; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid #F5DDD2;">' +
+          '<div style="flex:2; font-size:13px; color:#4A1B0C;">' + escapeHtml(r.exercise_name) + '</div>' +
+          inp(r.exercise_name, 'weight', 'weight', ex.weight) +
+          inp(r.exercise_name, 'timing', 'time of rep', ex.timing) +
+          inp(r.exercise_name, 'notes', 'notes', ex.notes, 1.4) +
+          '</div>'
+      }).join('')
+
+      // extra exercises done beyond the plan
+      const exEl = document.getElementById('fit-extra-rows')
+      exEl.innerHTML = ''
+      extras.forEach(x => addExtraRow(x))
+    }
+
+    function addExtraRow(x) {
+      x = x || {}
+      const exEl = document.getElementById('fit-extra-rows')
+      const div = document.createElement('div')
+      div.className = 'fit-extra-row'
+      div.style.cssText = 'display:flex; gap:6px; align-items:center; padding:5px 0; border-bottom:1px dashed #F5DDD2;'
+      const mk = (f, ph, val, flex) => '<input data-f="' + f + '" type="text" placeholder="' + ph + '" value="' + escapeHtml(val || '') + '" style="flex:' + (flex || 1) + '; min-width:0; padding:6px; border:1px solid #F5C4B3; border-radius:6px; font-size:12px;">'
+      div.innerHTML = mk('exercise_name', 'exercise', x.exercise_name, 2) +
+        mk('weight', 'weight', x.weight) + mk('timing', 'time', x.timing) + mk('notes', 'notes', x.notes, 1.4) +
+        '<button onclick="this.parentElement.remove()" title="Remove row" style="border:0; background:none; color:#B3261E; cursor:pointer; font-size:15px;">&times;</button>'
+      exEl.appendChild(div)
+    }
+
+    function openFitness() {
+      const t = todayISO()
+      document.getElementById('fit-date').value = t
+      document.getElementById('w-date').value = t
+      document.getElementById('f-date').value = t
+      document.getElementById('fit-msg').textContent = ''
+      document.getElementById('fit-modal').style.display = 'flex'
+      fitTab('workout')
+      renderFitRows()
+    }
+    function closeFitness() { document.getElementById('fit-modal').style.display = 'none' }
+
+    async function saveFitness() {
+      const btn = document.getElementById('fit-save')
+      const msg = document.getElementById('fit-msg')
+      const code = document.getElementById('fit-session').value
+      const date = document.getElementById('fit-date').value
+      if (!date) { msg.style.color = '#993C1D'; msg.textContent = 'Pick a date first.'; return }
+      btn.disabled = true; msg.style.color = '#0F6E56'; msg.textContent = 'Saving…'
+
+      const inputs = document.querySelectorAll('#fit-rows input')
+      const map = {}
+      inputs.forEach(i => {
+        const ex = i.getAttribute('data-ex'), f = i.getAttribute('data-f')
+        map[ex] = map[ex] || { user_email: FIT_EMAIL, log_date: date, session_code: code, exercise_name: ex }
+        map[ex][f] = i.value || null
+      })
+      const records = Object.values(map).map(r => ({ ...r, updated_at: new Date().toISOString() }))
+
+      // extra exercises: replace today's 'extra' set with what's on screen
+      const extraRecords = []
+      document.querySelectorAll('#fit-extra-rows .fit-extra-row').forEach(row => {
+        const rec = { user_email: FIT_EMAIL, log_date: date, session_code: 'extra', updated_at: new Date().toISOString() }
+        row.querySelectorAll('input').forEach(i => { rec[i.getAttribute('data-f')] = i.value || null })
+        if (rec.exercise_name) extraRecords.push(rec)
+      })
+
+      await supabaseClient.from('workout_logs').delete()
+        .eq('user_email', FIT_EMAIL).eq('log_date', date).eq('session_code', 'extra')
+
+      const [{ error }, { error: err2 }] = await Promise.all([
+        supabaseClient.from('workout_logs')
+          .upsert(records, { onConflict: 'user_email,log_date,session_code,exercise_name' }),
+        extraRecords.length
+          ? supabaseClient.from('workout_logs').insert(extraRecords)
+          : Promise.resolve({ error: null })
+      ])
+
+      btn.disabled = false
+      const e = error || err2
+      if (e) { msg.style.color = '#993C1D'; msg.textContent = 'Save failed: ' + e.message }
+      else { msg.style.color = '#0F6E56'; msg.textContent = 'Saved ✓ (' + (records.length + extraRecords.length) + ' exercises)'; loadFitness() }
+    }
+
+    // ---------- Kids classes (term-time checked against Google Calendar sync) ----------
+    // day: 0=Sun..6=Sat. kw = keyword(s) to find the class in calendar_events.
+    const KIDS_CLASSES = {
+      'Anaiya': [
+        { day: 1, name: 'Drama', time: '5.15–6.15pm', kw: ['anaiya drama'] },
+        { day: 2, name: 'Bhanzu', time: '6.30–7.30pm', kw: ['bhanzu'] },
+        { day: 3, name: 'Reading for meaning (after-school club)', time: '3.30–4.30pm', kw: ['reading'] },
+        { day: 5, name: 'Bhanzu', time: '6.30–7.30pm', kw: ['bhanzu'] },
+        { day: 6, name: 'Bollywood', time: '8.45–9.45am', kw: ['bollywood'] },
+        { day: 6, name: 'Gymnastics', time: '10–11am', kw: ['anaiya gymnastics'] },
+        { day: 0, name: 'Krishna club', time: '9.30–11am', kw: ['krishna'] }
+      ],
+      'Neysa': [
+        { day: 1, name: 'Drama', time: '4.30–5.15pm', kw: ['neysa drama'] },
+        { day: 3, name: 'Prep club (school)', time: '3.30–4.30pm', kw: ['prep'] },
+        { day: 6, name: 'Gymnastics', time: '9–10am', kw: ['neysa gymnastics'] },
+        { day: 6, name: 'Swimming', time: '11.30am–12pm', kw: ['swim'] },
+        { day: 0, name: 'Krishna club', time: '9.30–11am', kw: ['krishna'] }
+      ]
+    }
+
+    async function loadKids() {
+      const el = document.getElementById('kids-today')
+      if (!el) return
+      try {
+        const start = new Date(); start.setHours(0,0,0,0)
+        const end = new Date(start); end.setDate(end.getDate() + 1)
+        const { data } = await supabaseClient.from('calendar_events')
+          .select('summary, start_time')
+          .gte('start_time', start.toISOString()).lt('start_time', end.toISOString())
+        const sums = (data || []).map(e => (e.summary || '').toLowerCase())
+        const dow = new Date().getDay()
+
+        // a class is ON if a matching calendar event exists today; an explicit "no <class>"
+        // event, or no event at all, means it's off (term break) — per Su's rule.
+        const status = cls => {
+          const hit = k => sums.some(s => s.includes(k) && !s.includes('no '))
+          const offHit = k => sums.some(s => s.includes(k) && s.includes('no '))
+          if (cls.kw.some(offHit)) return 'off'
+          if (cls.kw.some(hit)) return 'on'
+          return 'notfound'
+        }
+        const dot = st => st === 'on'
+          ? '<span style="color:#1D9E75;">●</span>'
+          : st === 'off' ? '<span style="color:#B3261E;">●</span>' : '<span style="color:#B4B2A9;">●</span>'
+        const note = st => st === 'on' ? '' : st === 'off' ? ' — off today' : ' — not in calendar (term break?)'
+
+        let html = ''
+        for (const kid of ['Anaiya', 'Neysa']) {
+          const today = KIDS_CLASSES[kid].filter(c => c.day === dow)
+          html += '<div style="font-size:12px; font-weight:700; color:#72243E; margin:6px 0 3px;">' + kid + '</div>'
+          if (!today.length) {
+            html += '<div style="font-size:11px; color:#993556; padding-left:2px;">No classes today</div>'
+          } else {
+            html += today.map(c => {
+              const st = status(c)
+              return '<div class="kid-row"><span class="kid-activity" style="color:#72243E;">' + dot(st) + ' ' +
+                escapeHtml(c.name) + '</span><span class="kid-activity" style="color:#993556;">' + c.time + note(st) + '</span></div>'
+            }).join('')
+          }
+        }
+        // tomorrow preview
+        const tdow = (dow + 1) % 7
+        const tmr = []
+        for (const kid of ['Anaiya', 'Neysa'])
+          KIDS_CLASSES[kid].filter(c => c.day === tdow).forEach(c => tmr.push(kid + ': ' + c.name + ' ' + c.time))
+        if (tmr.length) html += '<div style="font-size:10px; color:#993556; margin-top:8px; border-top:0.5px solid #F4C0D1; padding-top:6px;"><b>Tomorrow:</b> ' + escapeHtml(tmr.join(' · ')) + '</div>'
+        el.innerHTML = html
+      } catch (e) {
+        el.innerHTML = '<div style="font-size:11px; color:#993556;">Could not load classes</div>'
+      }
+    }
+
+    async function signOut() {
+      await supabaseClient.auth.signOut()
+      window.location.replace(LOGIN_URL)
+    }
+
+    async function loadEmails() {
+      try {
+        const { data: rows, error } = await supabaseClient
+          .from('emails')
+          .select('subject, from_addr, snippet, received_at, is_unread')
+          .order('received_at', { ascending: false })
+          .limit(50)
+
+        if (error) { showEmailError('Could not load emails'); return }
+
+        const emails = rows || []
+        const unread = emails.filter(e => e.is_unread)
+
+        document.getElementById('email-count').textContent = unread.length
+        document.getElementById('email-sub').textContent =
+          unread.length === 1 ? '1 unread email' : unread.length + ' unread emails'
+        document.getElementById('overview-emails').textContent = unread.length
+        document.getElementById('overview-email-hint').textContent =
+          unread.length > 0 ? 'View in Gmail' : 'All caught up'
+
+        const emailList = document.getElementById('email-list')
+        emailList.innerHTML = ''
+
+        if (emails.length === 0) {
+          emailList.innerHTML = '<div style="font-size:11px; color:#185FA5; margin-top:4px;">No recent emails</div>'
+          return
+        }
+
+        const ordered = [...unread, ...emails.filter(e => !e.is_unread)].slice(0, 6)
+        ordered.forEach(e => {
+          const from = e.from_addr || 'Unknown sender'
+          const senderName = from.includes('<') ? from.split('<')[0].trim().replace(/"/g, '') : from
+          const dot = e.is_unread
+            ? '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#185FA5;margin-right:5px;vertical-align:middle;"></span>'
+            : ''
+          const item = document.createElement('a')
+          item.className = 'email-item'
+          item.href = 'https://mail.google.com/mail/u/0/#drafts'
+          item.target = '_blank'
+          item.rel = 'noopener'
+          item.style.textDecoration = 'none'
+          item.style.display = 'block'
+          item.innerHTML =
+            '<div class="email-sender">' + dot + escapeHtml(senderName) + '</div>' +
+            '<div class="email-subject">' + escapeHtml(e.subject || '(no subject)') + '</div>'
+          emailList.appendChild(item)
+        })
+
+      } catch (e) {
+        showEmailError('Could not load emails')
+      }
+    }
+
+    function showEmailError(msg) {
+      document.getElementById('email-count').textContent = '—'
+      document.getElementById('email-sub').textContent = msg
+    }
+
+    async function loadCalendar() {
+      try {
+        const now = new Date()
+        const startOfDay = new Date(now); startOfDay.setHours(0, 0, 0, 0)
+        const weekAhead = new Date(startOfDay); weekAhead.setDate(weekAhead.getDate() + 7)
+
+        const { data: rows, error } = await supabaseClient
+          .from('calendar_events')
+          .select('summary, start_time, end_time, all_day')
+          .gte('start_time', startOfDay.toISOString())
+          .lt('start_time', weekAhead.toISOString())
+          .order('start_time', { ascending: true })
+
+        if (error) {
+          document.getElementById('cal-count').textContent = '—'
+          document.getElementById('cal-sub').textContent = 'Could not load calendar'
+          return
+        }
+
+        const events = rows || []
+        const todayEnd = new Date(startOfDay); todayEnd.setDate(todayEnd.getDate() + 1)
+        const todayEvents = events.filter(e => new Date(e.start_time) < todayEnd)
+
+        document.getElementById('cal-count').textContent = todayEvents.length
+        document.getElementById('cal-sub').textContent =
+          (todayEvents.length === 1 ? '1 event today' : todayEvents.length + ' events today') +
+          ' · ' + events.length + ' this week'
+
+        document.getElementById('overview-meetings').textContent = todayEvents.length
+
+        const calList = document.getElementById('cal-list')
+        calList.innerHTML = ''
+
+        if (events.length === 0) {
+          document.getElementById('overview-next-meeting').textContent = 'Nothing scheduled'
+          calList.innerHTML = '<div style="font-size:11px; color:#854F0B; margin-top:4px;">No events this week</div>'
+          return
+        }
+
+        const upcoming = events.find(e => new Date(e.start_time) >= now)
+        if (upcoming) {
+          const t = upcoming.all_day ? 'All day' : formatTime(upcoming.start_time)
+          const day = fmtDay(upcoming.start_time)
+          document.getElementById('overview-next-meeting').textContent =
+            (day === 'Today' ? 'Next at ' + t : day + ' ' + t)
+        } else {
+          document.getElementById('overview-next-meeting').textContent = 'All done today'
+        }
+
+        let lastDay = null
+        events.slice(0, 6).forEach(event => {
+          const day = fmtDay(event.start_time)
+          const timeStr = event.all_day ? 'All day' : formatTime(event.start_time)
+          const item = document.createElement('a')
+          item.className = 'cal-item'
+          item.href = 'https://calendar.google.com/calendar/u/0/r'
+          item.target = '_blank'
+          item.rel = 'noopener'
+          item.style.textDecoration = 'none'
+          item.style.display = 'block'
+          const dayTag = day !== lastDay ? '<span style="color:#A9701B;font-weight:600;">' + day + ' · </span>' : ''
+          lastDay = day
+          item.innerHTML =
+            '<div class="cal-time">' + dayTag + timeStr + '</div>' +
+            '<div class="cal-title">' + escapeHtml(event.summary || 'Untitled event') + '</div>'
+          calList.appendChild(item)
+        })
+
+      } catch (e) {
+        document.getElementById('cal-count').textContent = '—'
+        document.getElementById('cal-sub').textContent = 'Could not load calendar'
+      }
+    }
+
+    init()
+  </script>
+
+</body>
+</html>
